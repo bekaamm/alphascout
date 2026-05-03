@@ -30,26 +30,21 @@ alphascout/
 
 ## Pipeline
 
-```
-                ┌──────────────┐    ┌──────────────┐
-   RSS feeds ──▶│              │    │              │
-                │   Sources    │───▶│   Triage     │── reject ──▶ /dev/null
-   Tavily   ───▶│  (deduped)   │    │ (mimo-flash) │
-                └──────────────┘    └──────┬───────┘
-                                           │ keep
-                                           ▼
-                                    ┌──────────────┐    ┌──────────────┐
-                                    │  Jina read   │───▶│  Deep analyze│
-                                    │  full page   │    │ (mimo-v2.5-  │
-                                    └──────────────┘    │   pro)       │
-                                                        └──────┬───────┘
-                                                               │
-                              ┌────────────┬───────────────────┤
-                              ▼            ▼                   ▼
-                       ┌─────────┐ ┌──────────────┐  ┌────────────────┐
-                       │ SQLite  │ │   Telegram   │  │ Hermes kanban  │
-                       │ (state) │ │   digest     │  │   inbox card   │
-                       └─────────┘ └──────────────┘  └────────────────┘
+```mermaid
+flowchart LR
+    RSS[RSS feeds]:::src --> SOURCES[Sources<br/>collector + dedup]
+    TAVILY[Tavily search]:::src --> SOURCES
+    SOURCES --> TRIAGE{{Triage<br/>mimo-v2-flash}}
+    TRIAGE -- reject --> NULL[discard]:::drop
+    TRIAGE -- keep --> JINA[Jina Reader<br/>full page]
+    JINA --> DEEP{{Deep analyze<br/>mimo-v2.5-pro}}
+    DEEP --> DB[(SQLite<br/>state)]:::out
+    DEEP --> TG[Telegram<br/>digest]:::out
+    DEEP --> KAN[Hermes kanban<br/>inbox card]:::out
+
+    classDef src fill:#1e3a8a,stroke:#3b82f6,color:#fff
+    classDef drop fill:#7f1d1d,stroke:#ef4444,color:#fff
+    classDef out fill:#065f46,stroke:#10b981,color:#fff
 ```
 
 ### Stage 1: Sources
